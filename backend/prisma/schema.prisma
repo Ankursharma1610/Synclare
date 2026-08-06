@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(uuid())
+  phone       String   @unique
+  name        String   @default("")
+  email       String?
+  avatarUrl   String?
+  role        String   @default("passenger") // passenger | driver | both
+  activeRole  String   @default("passenger") // passenger | driver
+  accountType String   @default("commoner")  // commoner | corporate
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  driver         Driver?
+  passengerRides Ride[]          @relation("PassengerRides")
+  driverRides    Ride[]          @relation("DriverRides")
+  payments       Payment[]
+  corporateUser  CorporateUser?
+  otpCodes       OtpCode[]
+  savedLocations SavedLocation[]
+  scheduledRides ScheduledRide[]
+}
+
+model Driver {
+  id            String  @id @default(uuid())
+  userId        String  @unique
+  vehicleType   String  @default("cab") // bike | auto | cab
+  vehicleMake   String  @default("")
+  vehicleModel  String  @default("")
+  vehicleNumber String  @default("")
+  vehicleColor  String  @default("")
+  licenseNumber String  @default("")
+  isOnline      Boolean @default(false)
+  isApproved    Boolean @default(false)
+  rating        Float   @default(5.0)
+  totalRides    Int     @default(0)
+  totalEarnings Float   @default(0)
+  currentLat    Float?
+  currentLng    Float?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Ride {
+  id             String   @id @default(uuid())
+  passengerId    String
+  driverId       String?
+  status         String   @default("searching") // searching | matched | accepted | arriving | in_progress | completed | cancelled
+  rideType       String   @default("cab")       // bike | auto | cab
+  pickupAddress  String
+  dropAddress    String
+  pickupLat      Float
+  pickupLng      Float
+  dropLat        Float
+  dropLng        Float
+  distance       Float    @default(0) // km
+  duration       Int      @default(0) // minutes
+  baseFare       Float    @default(0)
+  surgeFactor    Float    @default(1.0)
+  totalFare      Float    @default(0)
+  isBusiness     Boolean  @default(false)
+  cancelledBy    String?  // passenger | driver
+  cancelReason   String?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  zoneName       String?  // The zone where ride originates
+
+  passenger     User           @relation("PassengerRides", fields: [passengerId], references: [id])
+  driver        User?          @relation("DriverRides", fields: [driverId], references: [id])
+  payment       Payment?
+  locations     Location[]
+  corporateRide CorporateRide?
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  rideId    String
+  lat       Float
+  lng       Float
+  heading   Float?
+  speed     Float?
+  timestamp DateTime @default(now())
+
+  ride Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  rideId    String   @unique
+  userId    String
+  amount    Float
+  method    String   @default("cash") // upi | card | wallet | cash
+  status    String   @default("pending") // pending | processing | completed | failed | refunded
+  txnId     String?
+  createdAt DateTime @default(now())
+
+  ride Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Company {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  domain       String   @unique
+  billingEmail String
+  maxRideLimit Int?     // per employee per month
+  maxDistance   Float?   // km limit per ride
+  timeRestrict String?  // e.g. "08:00-22:00"
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  employees     CorporateUser[]
+  corporateRides CorporateRide[]
+}
+
+model CorporateUser {
+  id         String  @id @default(uuid())
+  userId     String  @unique
+  companyId  String
+  employeeId String?
+  workEmail  String
+  verified   Boolean @default(false)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+}
+
+model CorporateRide {
+  id        String  @id @default(uuid())
+  rideId    String  @unique
+  companyId String
+  invoiced  Boolean @default(false)
+  invoiceId String?
+
+  ride    Ride    @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  userId    String
+  code      String
+  phone     String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ServiceZone {
+  id         String  @id @default(uuid())
+  name       String  @unique
+  slug       String  @unique
+  priority   String  @default("medium")  // high | medium | low
+  centerLat  Float
+  centerLng  Float
+  radiusKm   Float   @default(3.0)
+  isActive   Boolean @default(true)
+}
+
+model PickupHotspot {
+  id       String @id @default(uuid())
+  name     String
+  type     String @default("general") // metro | office | mall | general
+  zoneName String
+  lat      Float
+  lng      Float
+  address  String @default("")
+}
+
+model SavedLocation {
+  id      String @id @default(uuid())
+  userId  String
+  label   String @default("home") // home | office | custom
+  name    String
+  lat     Float
+  lng     Float
+  address String @default("")
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ScheduledRide {
+  id              String   @id @default(uuid())
+  userId          String
+  pickupAddress   String
+  dropAddress     String
+  pickupLat       Float
+  pickupLng       Float
+  dropLat         Float
+  dropLng         Float
+  rideType        String   @default("cab")
+  isBusiness      Boolean  @default(false)
+  scheduleTime    String   // HH:mm format
+  scheduleDays    String   // comma-separated: "mon,tue,wed,thu,fri"
+  isRecurring     Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  nextTriggerAt   DateTime?
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ZoneDemand {
+  id        String   @id @default(uuid())
+  zoneName  String
+  hour      Int      // 0-23
+  dayOfWeek Int      // 0-6 (Sun-Sat)
+  demand    Float    @default(0) // normalized demand score
+  avgWait   Float    @default(5) // avg wait minutes
+  updatedAt DateTime @updatedAt
+  @@unique([zoneName, hour, dayOfWeek])
+}

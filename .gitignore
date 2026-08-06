@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Production builds
+build/
+dist/
+*/build/
+*/dist/
+
+# Environment & local secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*/.env
+
+# SQLite & databases
+*.db
+*.sqlite
+dev.db
+backend/dev.db
+backend/prisma/dev.db
+
+# Expo & Mobile
+.expo/
+*/.expo/
+*.apk
+*.aab
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Operating System
+.DS_Store
+Thumbs.db

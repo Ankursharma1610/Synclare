@@ -1,0 +1,38 @@
+{
+  "name": "synclare-platform",
+  "version": "1.0.0",
+  "description": "Synclare Ride Sharing Platform - All in One",
+  "scripts": {
+    "install:all": "npm install && npm run install:backend && npm run install:mobile && npm run install:admin",
+    "install:backend": "cd backend && npm install",
+    "install:mobile": "cd mobile-app && npm install",
+    "install:admin": "cd admin-dashboard && npm install",
+    
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:admin\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:admin": "cd admin-dashboard && npm start",
+    "dev:mobile": "cd mobile-app && npm start",
+    
+    "start": "npm run dev",
+    "start:all": "docker-compose up -d",
+    "stop:all": "docker-compose down",
+    
+    "build": "npm run build:backend && npm run build:admin",
+    "build:backend": "cd backend && npm install --production",
+    "build:admin": "cd admin-dashboard && npm run build",
+    
+    "migrate": "cd backend && npm run migrate",
+    "seed": "cd backend && npm run seed",
+    
+    "test": "npm run test:backend && npm run test:admin",
+    "test:backend": "cd backend && npm test",
+    "test:admin": "cd admin-dashboard && npm test",
+    "test:mobile": "cd mobile-app && npm test"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
